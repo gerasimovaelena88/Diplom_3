@@ -1,21 +1,20 @@
 import allure
 import requests
+from helpers.urls import Urls
 
 class ApiClient:
-    def __init__(self, base_url="https://stellarburgers.education-services.ru/api"):
-        """Инициализация клиента API с сессией для сохранения состояния"""
-        self.base_url = base_url
+    def __init__(self, base_url=None):
+        """Инициализация клиента API"""
         self.session = requests.Session()
         self.token = None
-        
-        # Определяем endpoints внутри класса
+
         self.endpoints = {
-            'REGISTER': f"{base_url}/auth/register",
-            'LOGIN': f"{base_url}/auth/login", 
-            'USER': f"{base_url}/auth/user",
-            'INGREDIENTS': f"{base_url}/ingredients",
-            'ORDERS': f"{base_url}/orders",
-            'ALL_ORDERS': f"{base_url}/orders/all"
+            'REGISTER': Urls.API_AUTH_REGISTER,
+            'LOGIN': Urls.API_AUTH_LOGIN, 
+            'USER': Urls.API_AUTH_USER,
+            'INGREDIENTS': Urls.API_INGREDIENTS,
+            'ORDERS': Urls.API_ORDERS,
+            'ALL_ORDERS': Urls.API_ALL_ORDERS
         }
     
     def _clean_token(self, token):

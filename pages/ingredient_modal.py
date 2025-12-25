@@ -1,8 +1,8 @@
 import allure
-import time
 from pages.base_page import BasePage
-from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
 
 class IngredientModal(BasePage):
     """Page Object для модального окна ингредиента"""
@@ -19,17 +19,23 @@ class IngredientModal(BasePage):
     def close_modal(self):
         """Закрыть модальное окно"""
         try:
-            # Пробуем крестик
-            close_button = self.find_element(self.locators.MODAL_CLOSE_BUTTON, timeout=2)
-            self.driver.execute_script("arguments[0].click();", close_button)
-            time.sleep(1)
+            self.click(self.locators.MODAL_CLOSE_BUTTON, timeout=2)
+            
+            WebDriverWait(self.driver, 3).until(
+                EC.invisibility_of_element_located(self.locators.MODAL_OVERLAY)
+            )
             return True
+            
         except:
-            # Если не нашли крестик, пробуем ESC
             try:
-                self.driver.find_element(By.TAG_NAME, 'body').send_keys(Keys.ESCAPE)
-                time.sleep(1)
+                self.press_escape()
+                
+                # Ждем закрытия после ESC
+                WebDriverWait(self.driver, 3).until(
+                    EC.invisibility_of_element_located(self.locators.MODAL_OVERLAY)
+                )
                 return True
+                
             except:
                 return False
-            
+                

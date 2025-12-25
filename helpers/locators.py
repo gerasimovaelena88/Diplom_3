@@ -46,3 +46,16 @@ class Locators:
     ORDERS_IN_PROGRESS_SECTION = (By.XPATH, "//div[contains(@class, 'OrderFeed_orderListReady')]")
     ORDERS_IN_PROGRESS_LIST = (By.XPATH, "//ul[contains(@class, 'OrderFeed_orderListReady')]//li")
     
+    # ===== СТРАНИЦА ЛОГИНА =====
+    LOGIN_EMAIL_FIELD = (By.XPATH, "//input[@type='text']")
+    LOGIN_PASSWORD_FIELD = (By.XPATH, "//input[@type='password']")
+    LOGIN_BUTTON = (By.XPATH, "//button[contains(text(), 'Войти')]")
+    
+    # ===== СТРАНИЦА РЕГИСТРАЦИИ =====
+    REGISTER_NAME_FIELD = (By.XPATH, "//input[@name='name']")
+    REGISTER_EMAIL_FIELD = (By.XPATH, "//input[@name='email']")
+    REGISTER_PASSWORD_FIELD = (By.XPATH, "//input[@name='password']")
+    REGISTER_BUTTON = (By.XPATH, "//button[contains(text(), 'Зарегистрироваться')]")
+
+    # ===== ВОССТАНОВЛЕНИЕ ПАРОЛЯ (опционально) =====
+    FORGOT_PASSWORD_LINK = (By.XPATH, "//a[contains(text(), 'Восстановить пароль')]")

@@ -2,17 +2,20 @@ import pytest
 import allure
 import random
 import string
-import time
+import allure
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from helpers.api_client import ApiClient
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.firefox.service import Service as FirefoxService
 from webdriver_manager.chrome import ChromeDriverManager
 from webdriver_manager.firefox import GeckoDriverManager
-from selenium.webdriver.support.ui import WebDriverWait
 from pages.constructor_page import ConstructorPage
 from pages.feed_page import FeedPage
+from helpers.api_client import ApiClient
+from helpers.locators import Locators
+from helpers.urls import Urls
 
 def pytest_addoption(parser):
     """Добавление кастомных опций командной строки"""
@@ -80,12 +83,9 @@ def test_user(api_client):
     
     # Если не удалось создать (возможно пользователь уже существует), логинимся
     if response.status_code != 200:
-        print(f"⚠ Пользователь возможно уже существует, пробуем логин...")
         login_response = api_client.login_user(email, password)
         if login_response.status_code != 200:
             pytest.skip(f"Не удалось создать/залогинить пользователя: {response.text}")
-    else:
-        print(f"✓ Пользователь создан через API: {email}")
     
     return {
         "email": email,
@@ -97,40 +97,39 @@ def test_user(api_client):
 @pytest.fixture(scope="function")
 def authenticated_browser(browser, test_user):
     """Фикстура: браузер с авторизованным пользователем"""
-    # Открываем страницу логина
-    browser.get("https://stellarburgers.education-services.ru/login")
-    time.sleep(2)
+    
+    locators = Locators()
+    wait = WebDriverWait(browser, 10)
+    
+    with allure.step("Открываем страницу логина"):
+        browser.get(Urls.LOGIN_PAGE)
+        wait.until(EC.url_contains("login"))
     
     try:
-        # Вводим email
-        email_field = browser.find_element(By.XPATH, "//input[@type='text']")
-        email_field.send_keys(test_user["email"])
+        with allure.step(f"Вводим email пользователя"):
+            email_field = wait.until(EC.element_to_be_clickable(locators.LOGIN_EMAIL_FIELD))
+            email_field.send_keys(test_user["email"])
         
-        # Вводим пароль
-        password_field = browser.find_element(By.XPATH, "//input[@type='password']")
-        password_field.send_keys(test_user["password"])
+        with allure.step("Вводим пароль"):
+            password_field = wait.until(EC.element_to_be_clickable(locators.LOGIN_PASSWORD_FIELD))
+            password_field.send_keys(test_user["password"])
         
-        # Нажимаем кнопку "Войти"
-        login_button = browser.find_element(By.XPATH, "//button[contains(text(), 'Войти')]")
-        login_button.click()
+        with allure.step("Нажимаем кнопку 'Войти'"):
+            login_button = wait.until(EC.element_to_be_clickable(locators.LOGIN_BUTTON))
+            browser.execute_script("arguments[0].click();", login_button)
         
-        # Ждем авторизации
-        time.sleep(3)
-        
-        # Проверяем что мы на главной
-        if "stellarburgers" not in browser.current_url:
-            # Пробуем найти элемент главной страницы
-            try:
-                main_title = browser.find_element(By.XPATH, "//h1[contains(text(), 'Соберите бургер')]")
-                print(f"✓ Пользователь авторизован в UI: {test_user['email']}")
-            except:
-                print(f"⚠ Возможно проблемы с авторизацией, но продолжаем тест")
-        else:
-            print(f"✓ Пользователь авторизован в UI: {test_user['email']}")
+        with allure.step("Ожидаем завершения авторизации"):
+            wait.until(EC.url_changes(Urls.LOGIN_PAGE))
             
+            # Ждем либо главную страницу, либо заголовок конструктора
+            wait.until(
+                EC.any_of(
+                    EC.url_to_be(Urls.MAIN_PAGE),
+                    EC.visibility_of_element_located(locators.CONSTRUCTOR_TITLE)
+                )
+            )
+        
     except Exception as e:
-        print(f"⚠ Ошибка авторизации в UI: {e}")
-        browser.save_screenshot("auth_error.png")
         pytest.skip(f"Не удалось авторизоваться в UI: {e}")
     
     yield browser
@@ -187,10 +186,9 @@ def pytest_runtest_makereport(item, call):
                 
                 screenshot_path = os.path.join(screenshot_dir, f"{item.name}_{report.when}.png")
                 driver.save_screenshot(screenshot_path)
-                print(f"Скриншот сохранен: {screenshot_path}")
                 
             except Exception as e:
-                print(f"Не удалось сделать скриншот: {e}")
+                pass
 
 @pytest.fixture
 def ui_actions(browser):

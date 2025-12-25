@@ -1,6 +1,5 @@
 import pytest
 import allure
-import time
 from pages.ingredient_modal import IngredientModal
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -54,9 +53,24 @@ class TestConstructor:
     
     @allure.title("Счетчик ингредиента увеличивается при добавлении")
     def test_ingredient_counter_increases(self, constructor_page):
-        initial = constructor_page.get_ingredient_counter_value()
-        constructor_page.add_ingredient_to_constructor()
-        time.sleep(2)
-        new = constructor_page.get_ingredient_counter_value()
-        assert new > initial, f"Счетчик не увеличился: {initial} -> {new}"
+        """Проверяем что при добавлении ингредиента в конструктор
+        счетчик этого ингредиента увеличивается"""
         
+        # 1. Получаем начальное значение счетчика
+        initial = constructor_page.get_ingredient_counter_value()
+        
+        # 2. Добавляем ингредиент в конструктор
+        constructor_page.add_ingredient_to_constructor()
+        
+        # 3. Ждем обновления счетчика
+        wait = WebDriverWait(constructor_page.driver, 5)
+        wait.until(
+            lambda driver: constructor_page.get_ingredient_counter_value() > initial
+        )
+        
+        # 4. Получаем новое значение счетчика
+        new = constructor_page.get_ingredient_counter_value()
+        
+        # 5. Проверяем увеличение
+        assert new > initial, f"Счетчик не увеличился: {initial} -> {new}"
+            
